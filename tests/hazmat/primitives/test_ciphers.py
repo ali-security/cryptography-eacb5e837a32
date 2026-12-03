@@ -220,6 +220,17 @@ class TestCipherUpdateInto:
         with pytest.raises((TypeError, BufferError)):
             encryptor.update_into(b"testing", buf)
 
+    def test_update_into_non_contiguous_buffer_rejected(self, backend):
+        key = b"\x00" * 16
+        c = ciphers.Cipher(AES(key), modes.ECB(), backend)
+        encryptor = c.encryptor()
+        buf = bytearray(32)
+        with pytest.raises((TypeError, BufferError)):
+            encryptor.update_into(b"\x00" * 16, memoryview(buf)[::-1])
+        with pytest.raises((TypeError, BufferError)):
+            encryptor.update_into(b"\x00" * 16, memoryview(buf)[::2])
+        assert buf == bytearray(32)
+
     @pytest.mark.supported(
         only_if=lambda backend: backend.cipher_supported(
             AES(b"\x00" * 16), modes.GCM(b"\x00" * 12)
